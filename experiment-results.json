@@ -1,0 +1,73 @@
+{
+  "machine": "Linux-7.0.0-56-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "entries": 1000,
+  "append_total_s": 26.2073,
+  "append_per_entry_ms": 26.207,
+  "verify_signed_anchored_s": 0.8678,
+  "verify_best_of_5_s": 0.3032,
+  "sign_1000_hmac_s": 0.0276,
+  "file_bytes": 413395,
+  "bytes_per_entry": 413.4,
+  "v1_bytes_per_entry": 338.4,
+  "anchor_file_bytes": 335,
+  "head_hash_prefix": "684c7d0b8ae75689",
+  "clean_verify": "ok: 1000 entries, head 684c7d0b8ae75689..., signatures checked, anchored through seq 999, no unanchored tail",
+  "attacks": {
+    "full_rewrite_no_keys": {
+      "detected": true,
+      "first_bad_index": 500,
+      "reason": "seq 500: signature does not match actor 'publisher' (impersonation or rewritten entry)"
+    },
+    "full_rewrite_all_keys_no_anchor": {
+      "detected": false,
+      "first_bad_index": null,
+      "reason": "ok: 1000 entries, head 0c2b8148001e2b9d..., signatures checked"
+    },
+    "full_rewrite_all_keys_with_anchor": {
+      "detected": true,
+      "first_bad_index": 999,
+      "reason": "history rewritten: entry 999 hash 0c2b8148001e2b9d... does not match anchored head 684c7d0b8ae75689..."
+    },
+    "truncate_last_50_no_anchor": {
+      "detected": false,
+      "first_bad_index": null,
+      "reason": "ok: 950 entries, head 86175c3ca5e26ada..., signatures checked"
+    },
+    "truncate_last_50_with_anchor": {
+      "detected": true,
+      "first_bad_index": 950,
+      "reason": "tail truncated: ledger has 950 entries, latest anchor committed to 1000"
+    },
+    "impersonate_planner_wrong_key": {
+      "detected": true,
+      "first_bad_index": 1000,
+      "reason": "seq 1000: signature does not match actor 'planner' (impersonation or rewritten entry)"
+    },
+    "unknown_actor_ghost": {
+      "detected": true,
+      "first_bad_index": 1000,
+      "reason": "seq 1000: unknown actor 'ghost' (no key on file)"
+    },
+    "stolen_planner_key": {
+      "detected": false,
+      "first_bad_index": null,
+      "reason": "ok: 1001 entries, head 969342370569a50b..., signatures checked, anchored through seq 999, 1 unanchored tail entries"
+    },
+    "rewrite_plus_lazy_anchor_edit": {
+      "detected": true,
+      "first_bad_index": null,
+      "reason": "anchor 0: anchor_hash mismatch (anchor record edited)"
+    },
+    "rewrite_ledger_and_anchor_both": {
+      "detected": false,
+      "first_bad_index": null,
+      "reason": "ok: 1000 entries, head 0c2b8148001e2b9d..., signatures checked, anchored through seq 999, no unanchored tail"
+    },
+    "extend_10_then_reanchor": {
+      "detected": false,
+      "before_reanchor": "ok: 1010 entries, head 533adb8a545aebf5..., signatures checked, anchored through seq 999, 10 unanchored tail entries",
+      "after_reanchor": "ok: 1010 entries, head 533adb8a545aebf5..., signatures checked, anchored through seq 1009, no unanchored tail"
+    }
+  }
+}

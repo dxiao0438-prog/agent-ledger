@@ -1,0 +1,16 @@
+1000 HMAC signs alone: 0.0276s; verify best-of-5: 0.3032s (runs: [0.471, 0.411, 0.597, 0.303, 0.388])
+entries=1000 append=26.207s (26.21 ms/entry) verify(signed+anchored)=0.868s file=413395 bytes (413.4 bytes/entry, v1 was 338.4) anchor=335 bytes
+clean chain: ok: 1000 entries, head 684c7d0b8ae75689..., signatures checked, anchored through seq 999, no unanchored tail
+attack full_rewrite_no_keys: detected=True first_bad_index=500 :: seq 500: signature does not match actor 'publisher' (impersonation or rewritten entry)
+attack full_rewrite_all_keys_no_anchor: detected=False first_bad_index=None :: ok: 1000 entries, head 0c2b8148001e2b9d..., signatures checked
+attack full_rewrite_all_keys_with_anchor: detected=True first_bad_index=999 :: history rewritten: entry 999 hash 0c2b8148001e2b9d... does not match anchored head 684c7d0b8ae75689...
+attack truncate_last_50_no_anchor: detected=False first_bad_index=None :: ok: 950 entries, head 86175c3ca5e26ada..., signatures checked
+attack truncate_last_50_with_anchor: detected=True first_bad_index=950 :: tail truncated: ledger has 950 entries, latest anchor committed to 1000
+attack impersonate_planner_wrong_key: detected=True first_bad_index=1000 :: seq 1000: signature does not match actor 'planner' (impersonation or rewritten entry)
+attack unknown_actor_ghost: detected=True first_bad_index=1000 :: seq 1000: unknown actor 'ghost' (no key on file)
+attack stolen_planner_key: detected=False first_bad_index=None :: ok: 1001 entries, head 969342370569a50b..., signatures checked, anchored through seq 999, 1 unanchored tail entries
+attack rewrite_plus_lazy_anchor_edit: detected=True first_bad_index=None :: anchor 0: anchor_hash mismatch (anchor record edited)
+attack rewrite_ledger_and_anchor_both: detected=False first_bad_index=None :: ok: 1000 entries, head 0c2b8148001e2b9d..., signatures checked, anchored through seq 999, no unanchored tail
+extend 10 after anchor: ok=True :: ok: 1010 entries, head 533adb8a545aebf5..., signatures checked, anchored through seq 999, 10 unanchored tail entries
+after re-anchor: ok=True :: ok: 1010 entries, head 533adb8a545aebf5..., signatures checked, anchored through seq 1009, no unanchored tail
+wrote experiment-results.json

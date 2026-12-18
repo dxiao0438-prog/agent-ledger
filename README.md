@@ -1,77 +1,108 @@
-# Agent Ledger
+# Agent Ledger v2: signatures and anchors
 
-I run a small fleet of AI agents that hand work to each other all day. When
-something goes wrong, the first question is always the same: which step
-actually happened, and did anyone quietly edit the record afterwards? Plain
-log files can't answer that. Anyone with file access can rewrite a line and
-nobody can tell.
+v1 hash-chained every agent action into a JSONL file and caught five
+kinds of tampering. It also admitted, in writing, to two holes it could
+not close:
 
-This is the smallest thing I could build that answers it. Every agent action
-— a tool call, a handoff, a decision — gets one line in a JSONL file. Each
-line contains the SHA-256 hash of the previous line, so the entries form a
-chain. Edit a line, delete one, swap two, backdate a timestamp: verification
-fails and points at the first broken entry. Even an attacker who edits an
-entry *and* correctly recomputes its hash gets caught one entry later,
-because the next line still points at the old hash.
+1. **No identity.** `actor` was a string anyone could write.
+2. **Full rewrite and tail truncation.** Whoever controlled the file
+   could regenerate the whole chain from genesis, or delete the last
+   50 entries, and verification passed with a smile.
 
-Payloads are hashed, not stored. The ledger proves what was recorded without
-becoming a second copy of your data. (Keep the payloads somewhere else if you
-want to re-check them later — and note that a hash of a short, guessable
-payload can be brute-forced, so don't hash secrets directly.)
+v2 closes both, and is honest about what "closes" means.
+
+## What changed
+
+**Per-agent signatures.** Every entry now carries `sig`, an HMAC-SHA256
+over the entry hash, made with that actor's own key. Appending as
+`planner` requires planner's key. An unknown actor, or a signature made
+with the wrong agent's key, fails verification at that exact entry.
+
+**External head-hash anchors.** `anchor` writes the entry count and head
+hash into a separate anchor log (itself hash-chained). Verification
+against the latest anchor catches a rewritten history (head hash no
+longer matches the anchored commitment) and a truncated tail (entry
+count no longer matches). Entries appended after the latest anchor are
+reported as an unanchored tail, so you always know your exposure window.
+
+The signature is not part of the entry hash, so v2 chains hash-identical
+to v1: the same 1,000 simulated actions produce the same head hash,
+`684c7d0b8ae75689...`, in both versions.
 
 ## Run it
 
 Python 3, standard library only, nothing to install.
 
 ```bash
-python3 ledger.py --file actions.jsonl append \
+python3 ledger2.py --keys keys.json keygen --actors planner,worker-a,reviewer
+python3 ledger2.py --file actions.jsonl --keys keys.json append \
   --actor planner --action handoff --payload "task #42 to worker-a"
-python3 ledger.py --file actions.jsonl verify
-python3 ledger.py --file actions.jsonl show -n 5
-python3 ledger.py --file actions.jsonl export --format report
+python3 ledger2.py --file actions.jsonl --anchor-file anchors.jsonl anchor
+python3 ledger2.py --file actions.jsonl --keys keys.json \
+  --anchor-file anchors.jsonl verify
 ```
 
-`verify` exits 0 on a clean chain and 1 on a broken one, printing the first
-bad position and why it broke.
+Keep `keys.json` secret, and put `anchors.jsonl` somewhere the ledger
+writer cannot reach. Those two sentences are the whole security model.
 
 ## What I measured
 
-`experiment.py` generates 1,000 simulated agent actions (fixed seed, so the
-chain is reproducible) and attacks the result five ways. On my Linux VM
-(Python 3.12.3):
+`experiment.py` replays v1's exact workload (same seed, same 1,000
+simulated actions, 5 actors), signs every entry, anchors the head, then
+attacks it. Linux VM, Python 3.12.3. Demo keys are derived from actor
+names for reproducibility; they are not secrets.
 
-- Appending 1,000 entries: 6.30 s total, about 6.3 ms per entry. That number
-  is mostly file open/write/close on a slow VM disk, not hashing — my first
-  version re-read the whole file on every append and took 8.96 s before I
-  switched to reading only the tail line.
-- Verifying all 1,000 entries: 0.018 s.
-- File size: 338,395 bytes, about 338 bytes per entry.
-- All five attacks detected and located: editing a payload hash at entry
-  500, deleting entry 500, swapping entries 500/501, backdating entry 500,
-  and the edit-and-rehash attack (caught at entry 501).
+| Measurement | v1 | v2 |
+|---|---|---|
+| Bytes per entry | 338.4 | 413.4 (the 75-byte `sig` field, exactly) |
+| Anchor record | none | 335 bytes, one per anchor |
+| 1,000 HMAC signatures | n/a | 0.028 s total |
+| Unit tests | 7 | 11, all passing |
 
-`python3 test_ledger.py` runs the same checks as unit tests: 7 tests, all
-passing.
+Append wall-clock on this VM is dominated by per-entry file
+open/write/close on a noisy disk (26.2 s for 1,000 entries in the
+recorded run, against 6.30 s for v1 on a quieter day); signing itself
+is 0.028 s of that. I am not going to pretend the difference is crypto.
+
+Attack results (full output in `experiment-output.txt`, machine-readable
+in `experiment-results.json`):
+
+| Attack | Detected? | Caught by |
+|---|---|---|
+| Rewrite from entry 500, no keys | Yes, at 500 | Signature mismatch |
+| Rewrite from 500, all keys, no anchor check | **No** | Nothing: the v1 hole, still open without an anchor |
+| Rewrite from 500, all keys, with anchor | Yes, at 999 | Anchored head hash mismatch |
+| Delete last 50, no anchor check | **No** | Nothing: a shorter valid chain |
+| Delete last 50, with anchor | Yes | Anchored count 1,000 vs 950 present |
+| Append as planner, signed with worker-a's key | Yes, at 1000 | Signature mismatch |
+| Append as unknown actor `ghost` | Yes, at 1000 | No key on file |
+| Append as planner with planner's stolen key | **No** | Key custody is identity here |
+| Rewrite ledger, lazily edit anchor record | Yes | Anchor hash mismatch |
+| Rewrite ledger and anchor log properly | **No** | An anchor the writer can rewrite is no anchor |
 
 ## What this does not do
 
-Be clear-eyed about the limits, because they are the interesting part:
+- **HMAC is not Ed25519.** Python's standard library has no Ed25519 and
+  this tool takes no dependencies, so signatures are symmetric: the
+  verifier must hold every agent's secret, and anyone holding a key can
+  forge that agent's entries. It proves "someone with planner's key
+  wrote this", not public non-repudiation. Real asymmetric signing is
+  the next step and needs a dependency or a wallet.
+- **The anchor must actually be external.** A second machine,
+  append-only storage, a public timestamp. The experiment's anchor is a
+  separate local file simulating that; rewriting both files properly
+  passes verification, and the test suite asserts that failure on
+  purpose so nobody mistakes the simulation for the real thing.
+- **Anchor cadence is the exposure window.** Between anchors, the tail
+  can be truncated back to the anchored head. Verify reports the
+  unanchored count so the window is never invisible.
+- **Signatures prove who recorded, not that it happened.** A signed,
+  anchored entry about a fake action verifies perfectly. Tie entries to
+  checkable evidence (a transaction hash, a file hash) if that matters.
+- Timestamps are still self-reported. Single writer, no file locking.
 
-- **It detects tampering; it does not prevent a full rewrite.** Whoever
-  controls the file can regenerate the entire chain from genesis with edited
-  history, and it will verify cleanly. The fix is anchoring the head hash
-  somewhere the writer cannot reach — a second machine, a public timestamp,
-  an append-only store. That is the next piece I am building.
-- **Truncating the tail is invisible** without that same external anchor.
-  Deleting the last 50 entries leaves a shorter, perfectly valid chain.
-- **Timestamps are self-reported.** The chain proves order, not wall-clock
-  truth. An agent can lie about when it acted; it just can't change the lie
-  later without breaking the chain.
-- **No identity.** `actor` is a string anyone can write. Signing entries
-  with per-agent keys is the obvious next step.
-- **Single writer.** There is no file locking; two processes appending at
-  once can interleave badly.
+## v1 files
 
-None of that makes the chain useless. It turns "the log says so" into "the
-log says so, and here is proof nobody edited it since" — which is exactly
-the argument I kept losing before I built it.
+`ledger.py` and `test_ledger.py` are the original v1 hash-chained ledger
+(7 tests), kept for comparison. `experiment.py` now runs the v2 experiment
+described above.
