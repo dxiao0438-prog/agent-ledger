@@ -1,73 +1,104 @@
 {
-  "machine": "Linux-7.0.0-56-generic-x86_64-with-glibc2.39",
-  "python": "3.12.3",
-  "entries": 1000,
-  "append_total_s": 26.2073,
-  "append_per_entry_ms": 26.207,
-  "verify_signed_anchored_s": 0.8678,
-  "verify_best_of_5_s": 0.3032,
-  "sign_1000_hmac_s": 0.0276,
-  "file_bytes": 413395,
-  "bytes_per_entry": 413.4,
-  "v1_bytes_per_entry": 338.4,
-  "anchor_file_bytes": 335,
-  "head_hash_prefix": "684c7d0b8ae75689",
-  "clean_verify": "ok: 1000 entries, head 684c7d0b8ae75689..., signatures checked, anchored through seq 999, no unanchored tail",
-  "attacks": {
-    "full_rewrite_no_keys": {
-      "detected": true,
-      "first_bad_index": 500,
-      "reason": "seq 500: signature does not match actor 'publisher' (impersonation or rewritten entry)"
+  "concurrent_v2_unlocked": [
+    {
+      "writers": 8,
+      "per_writer": 100,
+      "expected": 800,
+      "parseable_lines": 107,
+      "duplicate_seqs": 1,
+      "verify_ok": false,
+      "first_bad": 7,
+      "reason": "position 7: seq is 6, expected 7 (deletion or reorder)",
+      "seconds": 1.49
     },
-    "full_rewrite_all_keys_no_anchor": {
-      "detected": false,
-      "first_bad_index": null,
-      "reason": "ok: 1000 entries, head 0c2b8148001e2b9d..., signatures checked"
-    },
-    "full_rewrite_all_keys_with_anchor": {
-      "detected": true,
-      "first_bad_index": 999,
-      "reason": "history rewritten: entry 999 hash 0c2b8148001e2b9d... does not match anchored head 684c7d0b8ae75689..."
-    },
-    "truncate_last_50_no_anchor": {
-      "detected": false,
-      "first_bad_index": null,
-      "reason": "ok: 950 entries, head 86175c3ca5e26ada..., signatures checked"
-    },
-    "truncate_last_50_with_anchor": {
-      "detected": true,
-      "first_bad_index": 950,
-      "reason": "tail truncated: ledger has 950 entries, latest anchor committed to 1000"
-    },
-    "impersonate_planner_wrong_key": {
-      "detected": true,
-      "first_bad_index": 1000,
-      "reason": "seq 1000: signature does not match actor 'planner' (impersonation or rewritten entry)"
-    },
-    "unknown_actor_ghost": {
-      "detected": true,
-      "first_bad_index": 1000,
-      "reason": "seq 1000: unknown actor 'ghost' (no key on file)"
-    },
-    "stolen_planner_key": {
-      "detected": false,
-      "first_bad_index": null,
-      "reason": "ok: 1001 entries, head 969342370569a50b..., signatures checked, anchored through seq 999, 1 unanchored tail entries"
-    },
-    "rewrite_plus_lazy_anchor_edit": {
-      "detected": true,
-      "first_bad_index": null,
-      "reason": "anchor 0: anchor_hash mismatch (anchor record edited)"
-    },
-    "rewrite_ledger_and_anchor_both": {
-      "detected": false,
-      "first_bad_index": null,
-      "reason": "ok: 1000 entries, head 0c2b8148001e2b9d..., signatures checked, anchored through seq 999, no unanchored tail"
-    },
-    "extend_10_then_reanchor": {
-      "detected": false,
-      "before_reanchor": "ok: 1010 entries, head 533adb8a545aebf5..., signatures checked, anchored through seq 999, 10 unanchored tail entries",
-      "after_reanchor": "ok: 1010 entries, head 533adb8a545aebf5..., signatures checked, anchored through seq 1009, no unanchored tail"
+    {
+      "writers": 8,
+      "per_writer": 100,
+      "expected": 800,
+      "parseable_lines": 110,
+      "duplicate_seqs": 2,
+      "verify_ok": false,
+      "first_bad": 1,
+      "reason": "position 1: seq is 0, expected 1 (deletion or reorder)",
+      "seconds": 1.62
     }
+  ],
+  "concurrent_v3_locked": [
+    {
+      "writers": 8,
+      "per_writer": 100,
+      "expected": 800,
+      "parseable_lines": 800,
+      "duplicate_seqs": 0,
+      "verify_ok": true,
+      "first_bad": null,
+      "reason": "ok: 800 entries, head 6e5e3caa54e336b7..., signatures checked",
+      "seconds": 52.49
+    },
+    {
+      "writers": 8,
+      "per_writer": 100,
+      "expected": 800,
+      "parseable_lines": 800,
+      "duplicate_seqs": 0,
+      "verify_ok": true,
+      "first_bad": null,
+      "reason": "ok: 800 entries, head 18548962677a2173..., signatures checked",
+      "seconds": 59.49
+    }
+  ],
+  "torn_sweep": [
+    {
+      "cut_at_frac_of_last_line": 0.1,
+      "verify_before": false,
+      "recovered": true,
+      "entries_kept": 99,
+      "torn_bytes": 40,
+      "verify_after": true
+    },
+    {
+      "cut_at_frac_of_last_line": 0.3,
+      "verify_before": false,
+      "recovered": true,
+      "entries_kept": 99,
+      "torn_bytes": 121,
+      "verify_after": true
+    },
+    {
+      "cut_at_frac_of_last_line": 0.5,
+      "verify_before": false,
+      "recovered": true,
+      "entries_kept": 99,
+      "torn_bytes": 203,
+      "verify_after": true
+    },
+    {
+      "cut_at_frac_of_last_line": 0.7,
+      "verify_before": false,
+      "recovered": true,
+      "entries_kept": 99,
+      "torn_bytes": 284,
+      "verify_after": true
+    },
+    {
+      "cut_at_frac_of_last_line": 0.9,
+      "verify_before": false,
+      "recovered": true,
+      "entries_kept": 99,
+      "torn_bytes": 365,
+      "verify_after": true
+    }
+  ],
+  "kill9": {
+    "trials": 10,
+    "clean": 10,
+    "torn_recoverable": 0,
+    "other_damage": 0,
+    "entries_kept_min": 9,
+    "entries_kept_max": 29
+  },
+  "append_cost": {
+    "v2_ms_per_append_median": 14.826,
+    "v3_ms_per_append_median": 72.454
   }
 }
